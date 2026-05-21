@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+    container_name: UrlShortener-app
+    environment:
+      DB_URL: jdbc:postgresql://host.docker.internal:5432/PracticeDB
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+
+      REDIS_HOST: redis-cache
+      REDIS_PORT: 6379
+
+    ports:
+      - "8081:8081"
+
+    depends_on:
+      - redis-cache
+
+  redis-cache:
+    image: redis:7
+    container_name: redis-cache
+    ports:
+      - "6379:6379"
+
+  adminer:
+    image: adminer:4
+    container_name: UrlShortener-adminer
+    ports:
+      - "8082:8080"
+
+volumes:
+  postgres-data:

@@ -17,6 +17,14 @@ public class UrlMapping {
         this.clickCount = clickCount;
     }
 
+    public UrlMapping(BigInteger shortCodeId, String shortCode, String originalUrl, Instant createdAt, long clickCount) {
+        this.shortCodeId = shortCodeId;
+        this.shortCode = shortCode;
+        this.originalUrl = originalUrl;
+        this.createdAt = createdAt;
+        this.clickCount = clickCount;
+    }
+
     public BigInteger getShortCodeId() {
         return shortCodeId;
     }

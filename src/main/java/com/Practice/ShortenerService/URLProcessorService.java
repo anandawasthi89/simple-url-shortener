@@ -3,6 +3,7 @@ package com.Practice.ShortenerService;
 import com.Practice.Base.Base62;
 import com.Practice.Model.UrlMapping;
 import com.Practice.Repository.UrlRepo;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -11,22 +12,17 @@ import java.math.BigInteger;
 import java.net.URI;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class URLProcessorService {
 
-    private final ConcurrentHashMap<String, UrlMapping> In_Mem_DB;
-    private final UrlRepo repo;
+    @Autowired
+    RedisService redisService;
 
-    public URLProcessorService(UrlRepo repo) {
-        this.repo = repo;
-        In_Mem_DB = new ConcurrentHashMap<>();
-    }
-
-    public ConcurrentHashMap<String, UrlMapping> getIn_Mem_DB() {
-        return In_Mem_DB;
-    }
+    @Autowired
+    private UrlRepo repo;
 
     public UrlMapping processURL(String url){
         validateUrl(url);
@@ -43,24 +39,21 @@ public class URLProcessorService {
     }
 
     public String retrieveURL(String encodedURL) {
-        UrlMapping urlMapping = In_Mem_DB.computeIfPresent(encodedURL,(k,v)->{
-            if (v.getExpiresAt().isBefore(Instant.now()))
-                return null;
-            v.setExpiresAt(Instant.now().plus(3, ChronoUnit.MINUTES));
-            System.out.println("came from in-mem cache");
-            return v;
-        });
 
-        if (urlMapping==null) {
+        Map<Object,Object> urlMappingMap = redisService.getAndUpdateUrlMapping(encodedURL);
+        UrlMapping urlMapping = null;
+
+        if (urlMappingMap.isEmpty()) {
             urlMapping = repo.getUrlMapping(encodedURL);
-        }else
-            return urlMapping.getOriginalUrl();
+        }else {
+            System.out.println("came from Redis");
+            return urlMappingMap.get(redisService.ORIGINAL_URL).toString();
+        }
 
         if (urlMapping!=null) {
             System.out.println("came from DB");
             urlMapping.setExpiresAt(Instant.now().plus(3, ChronoUnit.MINUTES));
-            UrlMapping finalUrlMapping = urlMapping;
-            In_Mem_DB.computeIfAbsent(encodedURL, (url) -> finalUrlMapping);
+            redisService.saveUrlMapping(encodedURL,urlMapping);
             return urlMapping.getOriginalUrl();
         }
         else

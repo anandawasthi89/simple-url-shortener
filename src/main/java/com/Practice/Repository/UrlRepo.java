@@ -7,7 +7,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigInteger;
-import java.util.LinkedList;
 
 @Repository
 public class UrlRepo {
@@ -38,6 +37,8 @@ public class UrlRepo {
         try {
             return jdbcTemplate.queryForObject(sql, (rs, rowNum) -> {
                 UrlMapping urlMapping = new UrlMapping(
+                        BigInteger.valueOf(rs.getLong("short_code_id")),
+                        rs.getString("short_code"),
                         rs.getString("original_url"),
                         rs.getTimestamp("created_at").toInstant(),
                         rs.getLong("click_count")
